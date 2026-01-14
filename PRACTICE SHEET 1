@@ -1,0 +1,368 @@
+/*
+# **Part A — Database Setup**
+
+**1) Create Table Script**
+
+We will create a simple table for managing student records.
+
+- - Drop table if it already exists (safe for re-running the lab)
+
+DROP TABLE IF EXISTS students;
+
+- - Create students table
+
+CREATE TABLE students (
+
+student_id  SERIAL PRIMARY KEY,
+
+roll_no     VARCHAR(20) UNIQUE NOT NULL,
+
+full_name   VARCHAR(100) NOT NULL,
+
+email       VARCHAR(120) UNIQUE,
+
+department  VARCHAR(50) NOT NULL,
+
+semester    INT NOT NULL CHECK (semester BETWEEN 1 AND 8),
+
+cgpa        NUMERIC(3,2) CHECK (cgpa BETWEEN 0.00 AND 10.00),
+
+created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+
+);
+
+- - Drop table if it already exists (safe for re-running the lab)
+DROP TABLE IF EXISTS students;
+- - Create students table
+CREATE TABLE students (
+student_id SERIAL PRIMARY KEY,
+roll_no VARCHAR(20) UNIQUE NOT NULL,
+full_name VARCHAR(100) NOT NULL,
+email VARCHAR(120) UNIQUE,
+department VARCHAR(50) NOT NULL,
+semester INT NOT NULL CHECK (semester BETWEEN 1 AND 8),
+cgpa NUMERIC(3,2) CHECK (cgpa BETWEEN 0.00 AND 10.00),
+created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+Expected Outcome:
+
+A table named students is created with constraints like PRIMARY KEY, UNIQUE, NOT NULL, and CHECK.
+
+**2) Insert Data Script (Sample Dataset)**
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+
+VALUES
+
+('AIML24-001', 'Piyush Sharma', 'Piyush.sharma@uni.edu', 'CSE-AIML', 2, 8.45),
+
+('AIML24-002', 'Ananya Sharma',   'ananya.sharma@uni.edu',    'CSE-AIML', 2, 9.10),
+
+('AIML24-003', 'Rohit Verma',     'rohit.verma@uni.edu',      'CSE-AIML', 2, 7.85),
+
+('DS24-004',   'Ishita Gupta',    'ishita.gupta@uni.edu',     'CSE-DS',   2, 8.90),
+
+('AI24-005',   'Kunal Singh',     'kunal.singh@uni.edu',      'CSE-AI',   1, 7.20);
+
+Verify Insert:
+
+SELECT * FROM students;
+
+# **Part B — CRUD Operations (Examples)**
+
+**C — Create (Insert)**
+
+**Example 1: Insert a single new record**
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+
+VALUES ('AIML24-006', 'Meera Joshi', 'meera.joshi@uni.edu', 'CSE-AIML', 2, 8.05);
+
+**Example 2: Insert and return the generated ID**
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+
+VALUES ('AIML24-007', 'Arjun Mehta', 'arjun.mehta@uni.edu', 'CSE-AIML', 2, 8.70)
+
+RETURNING student_id;
+
+**R — Read (Select)**
+
+**Example 1: View all records**
+
+SELECT * FROM students;
+
+**Example 2: View selected columns**
+
+SELECT roll_no, full_name, department, cgpa
+
+FROM students;
+
+**Example 3: Filter records (WHERE clause)**
+
+SELECT *
+
+FROM students
+
+WHERE department = 'CSE-AIML';
+
+**Example 4: Sort records (ORDER BY)**
+
+SELECT roll_no, full_name, cgpa
+
+FROM students
+
+ORDER BY cgpa DESC;
+
+**Example 5: Search by pattern (LIKE / ILIKE)**
+
+SELECT roll_no, full_name
+
+FROM students
+
+WHERE full_name ILIKE '%sharma%';
+
+**Example 6: Aggregate (COUNT, AVG)**
+
+SELECT department, COUNT(*) AS total_students, AVG(cgpa) AS avg_cgpa
+
+FROM students
+
+GROUP BY department
+
+ORDER BY total_students DESC;
+
+**U — Update**
+
+**Example 1: Update CGPA for a student**
+
+UPDATE students
+
+SET cgpa = 8.95
+
+WHERE roll_no = 'AIML24-003';
+
+**Example 2: Update multiple columns**
+
+UPDATE students
+
+SET semester = 3, cgpa = 8.55
+
+WHERE roll_no = 'AIML24-001';
+
+**Example 3: Update and return updated row**
+
+UPDATE students
+
+SET cgpa = cgpa + 0.10
+
+WHERE department = 'CSE-AIML'
+
+RETURNING roll_no, full_name, cgpa;
+
+Verify Update:
+
+SELECT roll_no, full_name, semester, cgpa
+
+FROM students
+
+WHERE roll_no IN ('AIML24-003', 'AIML24-001')
+
+ORDER BY roll_no;
+
+**D — Delete**
+
+**Example 1: Delete one student**
+
+DELETE FROM students
+
+WHERE roll_no = 'AI24-005';
+
+**Example 2: Delete using a condition**
+
+DELETE FROM students
+
+WHERE cgpa < 7.50;
+
+**Example 3: Delete and return deleted row (useful for audit)**
+
+DELETE FROM students
+
+WHERE roll_no = 'DS24-004'
+
+RETURNING student_id, roll_no, full_name;
+
+Verify Delete:
+
+SELECT * FROM students ORDER BY student_id;
+
+# **Part C — Student Exercise (Hands-on Tasks)**
+
+**Exercise Set 1: Create & Insert**
+
+1. Create a new table named courses with columns:
+    - course_id (auto-increment primary key)
+    - course_code (unique, not null)
+    - course_name (not null)
+    - credits (between 1 and 5)
+2. Insert at least 5 course records.
+
+**Exercise Set 2: Read Queries**
+
+Write SQL queries for the following:
+
+1. Display all students with CGPA >= 8.50
+2. Display students of semester 2 from CSE-AIML
+3. Show top 3 students by CGPA
+4. Count how many students exist in each department
+
+**Exercise Set 3: Update Tasks**
+
+1. Increase CGPA of all CSE-AIML students by 0.20 (ensure it does not exceed 10.00).
+2. Update semester from 2 to 3 for all students in CSE-AIML.
+
+**Exercise Set 4: Delete Tasks**
+
+1. Delete students whose CGPA is below 7.00
+2. Delete a student using roll_no (choose any one inserted by you)
+3. After deletion, display the remaining records.
+*/
+
+CREATE TABLE students (
+student_id SERIAL PRIMARY KEY,
+roll_no VARCHAR(20) UNIQUE NOT NULL,
+full_name VARCHAR(100) NOT NULL,
+email VARCHAR(120) UNIQUE,
+department VARCHAR(50) NOT NULL,
+semester INT NOT NULL CHECK (semester BETWEEN 1 AND 8),
+cgpa NUMERIC(3,2) CHECK (cgpa BETWEEN 0.00 AND 10.00),
+created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+VALUES
+('AIML24-001', 'Piyush Sharma', 'piyush.sharma@uni.edu', 'CSE-AIML', 2, 8.45),
+('AIML24-002', 'Ananya Sharma', 'ananya.sharma@uni.edu', 'CSE-AIML', 2, 9.10),
+('AIML24-003', 'Rohit Verma', 'rohit.verma@uni.edu', 'CSE-AIML', 2, 7.85),
+('DS24-004', 'Ishita Gupta', 'ishita.gupta@uni.edu', 'CSE-DS', 2, 8.90),
+('AI24-005', 'Kunal Singh', 'kunal.singh@uni.edu', 'CSE-AI', 1, 7.20);
+
+SELECT * FROM students;
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+VALUES ('AIML24-006', 'Meera Joshi', 'meera.joshi@uni.edu', 'CSE-AIML', 2, 8.05);
+
+INSERT INTO students (roll_no, full_name, email, department, semester, cgpa)
+VALUES ('AIML24-007', 'Arjun Mehta', 'arjun.mehta@uni.edu', 'CSE-AIML', 2, 8.70)
+RETURNING student_id;
+
+SELECT * FROM students;
+
+SELECT roll_no, full_name, department, cgpa
+FROM students;
+
+SELECT *
+FROM students
+WHERE department = 'CSE-AIML';
+
+SELECT roll_no, full_name, cgpa
+FROM students
+ORDER BY cgpa DESC;
+
+SELECT roll_no, full_name
+FROM students
+WHERE full_name ILIKE '%sharma%';
+
+SELECT department, COUNT(*) AS total_students, AVG(cgpa) AS avg_cgpa
+FROM students
+GROUP BY department
+ORDER BY total_students DESC;
+
+UPDATE students
+SET cgpa = 8.9
+WHERE roll_no = 'AIML24-003';
+
+UPDATE students
+SET semester = 3, cgpa = 8.55
+WHERE roll_no = 'AIML24-001';
+
+UPDATE students
+SET cgpa = cgpa + 0.10
+WHERE department = 'CSE-AIML'
+RETURNING roll_no, full_name, cgpa;
+
+SELECT roll_no, full_name, semester, cgpa
+FROM students
+WHERE roll_no IN ('AIML24-003', 'AIML24-001')
+ORDER BY roll_no;
+
+DELETE FROM students
+WHERE roll_no = 'AI24-005';
+
+DELETE FROM students
+WHERE cgpa < 7.50;
+
+DELETE FROM students
+WHERE roll_no = 'DS24-004'
+RETURNING student_id, roll_no, full_name;
+
+SELECT * FROM students ORDER BY student_id;
+
+-- Exercise 1
+
+CREATE TABLE courses (
+    course_id SERIAL PRIMARY KEY,
+    course_code VARCHAR(10) NOT NULL UNIQUE,
+    course_name VARCHAR(100) NOT NULL,
+    credits INT CHECK (credits BETWEEN 1 AND 5)
+);
+
+INSERT INTO courses (course_code, course_name, credits) VALUES
+('CSE101', 'Programming in C', 4),
+('CSE102', 'Data Structures', 4),
+('AIML201', 'Machine Learning Basics', 5),
+('MTH101', 'Engineering Mathematics', 3),
+('HUM101', 'Professional Communication', 2);
+
+-- Exercise 2
+
+SELECT * 
+FROM students
+WHERE cgpa >= 8.50;
+
+SELECT * 
+FROM students
+WHERE semester = 2
+  AND department = 'CSE-AIML';
+
+SELECT * 
+FROM students
+ORDER BY cgpa DESC
+LIMIT 3;
+
+SELECT department, COUNT(*) AS total_students
+FROM students
+GROUP BY department;
+
+--  Exercise 3
+
+UPDATE students
+SET cgpa = LEAST(cgpa + 0.20, 10.00)
+WHERE department = 'CSE-AIML';
+
+UPDATE students
+SET semester = 3
+WHERE department = 'CSE-AIML'
+  AND semester = 2;
+
+-- Exercise 4
+
+DELETE FROM students
+WHERE cgpa < 7.00;
+
+DELETE FROM students
+WHERE roll_no = 'AIML24-003';
+
+SELECT * 
+FROM students;
