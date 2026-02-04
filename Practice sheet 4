@@ -1,0 +1,47 @@
+--	Experiment 4: Advanced Analytical SQL using Window Functions (PostgreSQL)
+
+--	Exercise Set 1: Easy Level (Foundational Analytics) Scenario
+--	Thereporting team wants basic analytical insights beyond simple aggregation.
+--	Write SQL queries to:
+--	1.	Assign a sequence number to orders for each day, ordered by purchase timestamp
+--	(Hint: ROW_NUMBER() + date-based PARTITION BY)
+select order_id,order_purchase_timestamp,ROW_NUMBER() over (Partition BY order_purchase_timestamp::date ORDER BY order_purchase_timestamp) As daily_order_seq from orders;
+--2.	Rank customers based on the number of orders placed, allowing gaps in ranking (Hint: RANK() with aggregation in a subquery or CTE)
+SELECT customer_id,order_count,RANK() OVER (ORDER BY order_count DESC) FROM (SELECT customer_id,COUNT(order_id) AS order_count FROM orders GROUP BY customer_id) t;
+-- (Hint: RANK() with aggregation in a subquery or CTE)
+-- 3.	Rank customers based on total payment amount, without gaps (Hint: DENSE_RANK())
+SELECT customer_id,total_payment,DENSE_RANK() OVER (ORDER BY total_payment DESC) FROM (SELECT o.customer_id,SUM(p.payment_value) AS total_payment FROM orders o JOIN payments p USING(order_id) GROUP BY o.customer_id) t;
+-- 4.	Display order ID and payment value, replacing NULL payments with the average payment value (Hint: COALESCE() + AVG() as window function)
+SELECT order_id,COALESCE(payment_value,AVG(payment_value) OVER ()) FROM payments;
+-- 5.	Display order ID with approval status as ON_TIME or LATE_APPROVAL (Hint: CASE WHEN with timestamp difference logic)
+SELECT order_id,CASE WHEN order_approved_at<=order_purchase_timestamp+INTERVAL '2 days' THEN 'ON_TIME' ELSE 'LATE_APPROVAL' END FROM orders;
+-- Exercise Set 2: Medium Level (Comparative & Trend Analysis) Scenario
+-- The analytics team wants comparisons across customers, time, and sellers.
+-- Write SQL queries to:
+-- 1.	Assign row numbers to orders for each customer per month, ordered by purchase timestamp (Hint: ROW_NUMBER() + PARTITION BY customer_id, month)
+SELECT order_id,customer_id,ROW_NUMBER() OVER (PARTITION BY customer_id,DATE_TRUNC('month',order_purchase_timestamp) ORDER BY order_purchase_timestamp) FROM orders;
+-- 2.	Divide customers into four spending groups based on total payment value (Hint: NTILE(4))
+SELECT customer_id,total_payment,NTILE(4) OVER (ORDER BY total_payment DESC) FROM (SELECT o.customer_id,SUM(p.payment_value) total_payment FROM orders o JOIN payments p USING(order_id) GROUP BY o.customer_id) t;
+-- 3.	For each order, display the difference between current and previous payment value for the same customer (Hint: LAG())
+SELECT order_id,payment_value,payment_value-LAG(payment_value) OVER (PARTITION BY order_id ORDER BY payment_sequential) FROM payments;
+-- 4.	For each order, display the difference between next and current payment value for the same customer (Hint: LEAD())
+SELECT order_id,payment_value,LEAD(payment_value) OVER (PARTITION BY order_id ORDER BY payment_sequential)-payment_value FROM payments;
+-- 5.	Display order ID, price, and shipping charges, and indicate which cost is higher (Hint: GREATEST() + CASE WHEN)
+SELECT order_id,price,shipping_charges,CASE WHEN price>shipping_charges THEN 'PRICE_HIGHER' WHEN shipping_charges>price THEN 'SHIPPING_HIGHER' ELSE 'EQUAL' END FROM order_items;
+-- Exercise Set 3: Hard Level (Advanced Business Insights)
+-- Scenario
+-- Senior management requires deeper analytical insights for strategic decisions.
+--Write SQL queries to:
+-- 1. 	Rank product categories based on average revenue per product, without gaps
+-- (Hint: DENSE_RANK() + aggregation in CTE)
+SELECT product_category_name,avg_rev,DENSE_RANK() OVER (ORDER BY avg_rev DESC) FROM (SELECT p.product_category_name,AVG(oi.price) avg_rev FROM order_items oi JOIN products p USING(product_id) GROUP BY p.product_category_name) t;
+--2.	For each order, display the first payment value and the difference between last and first payment (Hint: FIRST_VALUE(), LAST_VALUE() with window frame)
+SELECT order_id,FIRST_VALUE(payment_value) OVER w AS first_payment,LAST_VALUE(payment_value) OVER w-FIRST_VALUE(payment_value) OVER w AS diff FROM payments WINDOW w AS (PARTITION BY order_id ORDER BY payment_sequential ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING);
+-- 3.	Identify top 20% highest-value orders using cumulative distribution Hint: CUME_DIST())
+SELECT product_id,NULLIF(GREATEST(product_length_cm,product_height_cm,product_width_cm),LEAST(product_length_cm,product_height_cm,product_width_cm)) FROM products;
+-- 4.	Compare product dimensions (length, height, width) and return NULL if all values are equal (Hint: NULLIF() + GREATEST() / LEAST())
+SELECT product_id,NULLIF(GREATEST(product_length_cm,product_height_cm,product_width_cm),LEAST(product_length_cm,product_height_cm,product_width_cm)) FROM products;
+-- 5.	Categorize customers into Platinum / Gold / Silver / Bronze based on total spending (Hint: CASE WHEN + analytical aggregation)
+SELECT customer_id,CASE WHEN total_payment>=50000 THEN 'PLATINUM' WHEN total_payment>=30000 THEN 'GOLD' WHEN total_payment>=10000 THEN 'SILVER' ELSE 'BRONZE' END FROM (SELECT o.customer_id,SUM(p.payment_value) total_payment FROM orders o JOIN payments p USING(order_id) GROUP BY o.customer_id) t;
+
+
